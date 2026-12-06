@@ -1,0 +1,59 @@
+[
+{
+  "model": "accounts.user",
+  "pk": 1,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$Q5N2aNJIkYgFtm28fsU30Z$90fkkTWhbwIfipHD7n21YlDeiC9/vOBee4nxAkb/FUk=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "testuser",
+    "first_name": "",
+    "last_name": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-11-28T00:36:39.285Z",
+    "email": "ikramnanou2005@gmail.com",
+    "role": "CUSTOMER",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "accounts.user",
+  "pk": 2,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$tOZM7oBtErCJ3po1zb38Xk$JF0yQEhaf0RqLZ7RKRuelN2fp7CD0/8LG+eUxAIn3WQ=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "ikram",
+    "first_name": "",
+    "last_name": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-11-28T00:38:30.313Z",
+    "email": "ikramnanou@gmail.com",
+    "role": "CUSTOMER",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "accounts.user",
+  "pk": 3,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$xMwlFp946C4E3ZBfCBCAzV$HMXBCxXUtS9rCbjLBSt9v4TvFxeniCoNN/3Ul8kN0Q8=",
+    "last_login": "2026-11-29T14:27:58.200Z",
+    "is_superuser": true,
+    "username": "ikram1",
+    "first_name": "",
+    "last_name": "",
+    "is_staff": true,
+    "is_active": true,
+    "date_joined": "2026-11-29T14:21:46.673Z",
+    "email": "ikram1@gmail.com",
+    "role": "CUSTOMER",
+    "groups": [],
+    "user_permissions": []
+  }
+}
+]
