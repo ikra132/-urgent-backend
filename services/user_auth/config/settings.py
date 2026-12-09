@@ -19,6 +19,16 @@ load_dotenv(REPO_ROOT / ".env")
 # Security settings
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 
+JWT_SIGNING_KEY = os.getenv("JWT_SIGNING_KEY")
+
+if not JWT_SIGNING_KEY:
+    raise ValueError("JWT_SIGNING_KEY is missing from .env")
+
+SIMPLE_JWT = {
+    "ALGORITHM": "HS256",
+    "SIGNING_KEY": JWT_SIGNING_KEY,
+}
+
 if not SECRET_KEY:
     raise ValueError("DJANGO_SECRET_KEY is missing from the environment")
 

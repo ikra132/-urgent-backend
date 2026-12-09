@@ -9,6 +9,7 @@ __pycache__/
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
+*.sqlite3.backup
 media/
 staticfiles/
 
@@ -39,3 +40,6 @@ htmlcov/
 # Temporary files
 *.tmp
 *.bak
+
+# Local database backups and exported user data
+users_backup.json
