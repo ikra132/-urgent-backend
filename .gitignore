@@ -43,3 +43,4 @@ htmlcov/
 
 # Local database backups and exported user data
 users_backup.json
+backups/
