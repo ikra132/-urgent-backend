@@ -1,5 +1,7 @@
 
+
 from uuid import UUID
+from rest_framework.response import Response
 
 from rest_framework import generics
 from rest_framework.permissions import (
@@ -47,6 +49,7 @@ class CategoryListCreateView(generics.ListCreateAPIView):
 
 
 class CategoryDetailView(generics.RetrieveUpdateAPIView):
+    lookup_url_kwarg = "id"
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
 
@@ -54,6 +57,15 @@ class CategoryDetailView(generics.RetrieveUpdateAPIView):
         if self.request.method in ["PUT", "PATCH", "DELETE"]:
             return [IsAuthenticated(), IsAdminRole()]
         return [AllowAny()]
+
+    def delete(self, request, *args, **kwargs):
+        category = self.get_object()
+        category.is_active = False
+        category.save(update_fields=["is_active"])
+        return Response(
+            {"detail": "Category deactivated successfully."},
+            status=200
+        )
 
 
 # ==========================================
@@ -66,15 +78,14 @@ class ProfessionalDirectoryListView(generics.ListAPIView):
 
     def get_queryset(self):
 
-        # Base queryset:
-        # uniquement les professionnels approuvés et actifs
+        # Base queryset: professionnels approuvés et actifs
         professionals = ProfessionalDirectory.objects.filter(
             status="APPROVED",
             is_active=True
         )
 
         # ----------------------------------
-        # 1. FILTRE PAR WILAYA
+        # 1. FILTRE PAR VILLE
         # ----------------------------------
 
         city = self.request.query_params.get("city")
@@ -85,7 +96,7 @@ class ProfessionalDirectoryListView(generics.ListAPIView):
             )
 
         # ----------------------------------
-        # 2. FILTRE PAR BUDGET MAXIMUM
+        # 2. FILTRE PAR BUDGET
         # ----------------------------------
 
         budget = self.request.query_params.get("budget")
@@ -103,16 +114,15 @@ class ProfessionalDirectoryListView(generics.ListAPIView):
                 })
 
             professionals = professionals.filter(
-                budget_min__lte=budget
+                budget_min__lte=budget,
+                budget_max__gte=budget
             )
 
         # ----------------------------------
         # 3. FILTRE PAR METIER / CATEGORIE
         # ----------------------------------
 
-        category_id = self.request.query_params.get(
-            "category_id"
-        )
+        category_id = self.request.query_params.get("category_id")
 
         if category_id and category_id.lower() != "tous":
             try:
@@ -130,9 +140,7 @@ class ProfessionalDirectoryListView(generics.ListAPIView):
         # 4. DISPONIBILITE EN URGENCE
         # ----------------------------------
 
-        availability = self.request.query_params.get(
-            "availability"
-        )
+        availability = self.request.query_params.get("availability")
 
         if availability and availability.lower() in ("true", "1"):
             professionals = professionals.filter(
@@ -155,3 +163,4 @@ class ProfessionalDirectoryDetailView(generics.RetrieveAPIView):
             status="APPROVED",
             is_active=True
         )
+

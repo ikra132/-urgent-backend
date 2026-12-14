@@ -128,3 +128,19 @@ RABBITMQ_PASSWORD = os.getenv("RABBITMQ_PASSWORD", "guest")
 
 RABBITMQ_EXCHANGE = "professional_events"
 RABBITMQ_QUEUE = "directory_professional_queue"
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTStatelessUserAuthentication",
+    ),
+}
+
+JWT_SIGNING_KEY = os.getenv("JWT_SIGNING_KEY")
+
+if not JWT_SIGNING_KEY:
+    raise ValueError("JWT_SIGNING_KEY is missing from .env")
+
+SIMPLE_JWT = {
+    "ALGORITHM": "HS256",
+    "SIGNING_KEY": JWT_SIGNING_KEY,
+}
