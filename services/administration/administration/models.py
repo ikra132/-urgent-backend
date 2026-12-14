@@ -17,7 +17,7 @@ class ModerationRequest(models.Model):
         editable=False,
     )
 
-    professional_id = models.UUIDField()
+    professional_id = models.UUIDField(unique=True)
 
     status = models.CharField(
         max_length=20,

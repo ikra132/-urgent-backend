@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from .events.publisher import publish_event
 
 from .models import ModerationRequest, ModerationDecision
 from .serializers import (
@@ -26,6 +27,7 @@ class ModerationRequestDetailView(generics.RetrieveAPIView):
     queryset = ModerationRequest.objects.all()
     serializer_class = ModerationRequestSerializer
     permission_classes = [IsAdminRole]
+
 
 
 class ModerationDecisionView(APIView):
@@ -60,6 +62,24 @@ class ModerationDecisionView(APIView):
             moderation_request.status = self.decision_type
             moderation_request.save(
                 update_fields=["status", "updated_at"]
+            )
+
+            event_data = {
+                "id": str(moderation_request.professional_id),
+                "status": self.decision_type,
+                "is_active": (
+                    self.decision_type
+                    == ModerationRequest.Status.APPROVED
+                ),
+                "reason": reason,
+                "admin_id": request.user.id,
+            }
+
+            transaction.on_commit(
+                lambda: publish_event(
+                    "ProfessionalModerationDecided",
+                    event_data,
+                )
             )
 
         return Response(
