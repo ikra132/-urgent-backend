@@ -1,8 +1,7 @@
 
-
 from uuid import UUID
-from rest_framework.response import Response
 
+from rest_framework.response import Response
 from rest_framework import generics
 from rest_framework.permissions import (
     AllowAny,
@@ -11,10 +10,11 @@ from rest_framework.permissions import (
 )
 from rest_framework.exceptions import ValidationError
 
-from .models import Category, ProfessionalDirectory
+from .models import Category, ProfessionalDirectory, Review
 from .serializers import (
     CategorySerializer,
     ProfessionalDirectorySerializer,
+    ReviewSerializer,
 )
 
 
@@ -26,7 +26,8 @@ class IsAdminRole(BasePermission):
     def has_permission(self, request, view):
         return (
             request.user.is_authenticated
-            and request.user.token.get("role") == "ADMIN"
+            and request.auth
+            and request.auth.get("role") == "ADMIN"
         )
 
 
@@ -77,16 +78,10 @@ class ProfessionalDirectoryListView(generics.ListAPIView):
     permission_classes = [AllowAny]
 
     def get_queryset(self):
-
-        # Base queryset: professionnels approuvés et actifs
         professionals = ProfessionalDirectory.objects.filter(
             status="APPROVED",
             is_active=True
         )
-
-        # ----------------------------------
-        # 1. FILTRE PAR VILLE
-        # ----------------------------------
 
         city = self.request.query_params.get("city")
 
@@ -95,32 +90,21 @@ class ProfessionalDirectoryListView(generics.ListAPIView):
                 city__iexact=city.strip()
             )
 
-        # ----------------------------------
-        # 2. FILTRE PAR BUDGET
-        # ----------------------------------
-
         budget = self.request.query_params.get("budget")
 
         if budget:
             try:
                 budget = int(budget)
-
                 if budget < 0:
                     raise ValueError
-
             except (ValueError, TypeError):
                 raise ValidationError({
                     "budget": "Le budget doit être un nombre positif."
                 })
 
             professionals = professionals.filter(
-                budget_min__lte=budget,
-                budget_max__gte=budget
+                budget_min__lte=budget
             )
-
-        # ----------------------------------
-        # 3. FILTRE PAR METIER / CATEGORIE
-        # ----------------------------------
 
         category_id = self.request.query_params.get("category_id")
 
@@ -135,10 +119,6 @@ class ProfessionalDirectoryListView(generics.ListAPIView):
             professionals = professionals.filter(
                 category_id=category_id
             )
-
-        # ----------------------------------
-        # 4. DISPONIBILITE EN URGENCE
-        # ----------------------------------
 
         availability = self.request.query_params.get("availability")
 
@@ -158,9 +138,48 @@ class ProfessionalDirectoryDetailView(generics.RetrieveAPIView):
     serializer_class = ProfessionalDirectorySerializer
     permission_classes = [AllowAny]
 
+    lookup_field = "id"
+    lookup_url_kwarg = "id"
+
     def get_queryset(self):
         return ProfessionalDirectory.objects.filter(
             status="APPROVED",
             is_active=True
         )
 
+
+# ==========================================
+# PROFESSIONAL REVIEWS
+# ==========================================
+
+class ProfessionalReviewListCreateView(generics.ListCreateAPIView):
+    serializer_class = ReviewSerializer
+    permission_classes = [AllowAny]
+
+    def get_queryset(self):
+        professional_id = self.kwargs.get("id")
+
+        return Review.objects.filter(
+            professional_id=professional_id,
+            professional__status="APPROVED",
+            professional__is_active=True
+        ).order_by("-created_at")
+
+    def perform_create(self, serializer):
+        professional_id = self.kwargs.get("id")
+
+        professional = ProfessionalDirectory.objects.filter(
+            id=professional_id,
+            status="APPROVED",
+            is_active=True
+        ).first()
+
+        if not professional:
+            raise ValidationError(
+                {"professional": "Professionnel introuvable ou indisponible."}
+            )
+
+        serializer.save(
+            professional=professional,
+            customer_id=None
+        )

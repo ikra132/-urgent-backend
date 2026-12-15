@@ -1,12 +1,13 @@
 
+
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 
 from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .events.publisher import publish_event
 
+from .events.publisher import publish_event
 from .models import ModerationRequest, ModerationDecision
 from .serializers import (
     ModerationRequestSerializer,
@@ -29,7 +30,6 @@ class ModerationRequestDetailView(generics.RetrieveAPIView):
     permission_classes = [IsAdminRole]
 
 
-
 class ModerationDecisionView(APIView):
     permission_classes = [IsAdminRole]
     decision_type = None
@@ -39,6 +39,15 @@ class ModerationDecisionView(APIView):
         input_serializer.is_valid(raise_exception=True)
 
         reason = input_serializer.validated_data.get("reason", "")
+
+        if (
+            self.decision_type == ModerationDecision.Decision.REJECTED
+            and not reason.strip()
+        ):
+            return Response(
+                {"reason": "Le motif du refus est obligatoire."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         with transaction.atomic():
             moderation_request = get_object_or_404(
@@ -99,3 +108,56 @@ class ApproveRequestView(ModerationDecisionView):
 
 class RejectRequestView(ModerationDecisionView):
     decision_type = ModerationDecision.Decision.REJECTED
+
+
+class ProfessionalActivationView(APIView):
+    permission_classes = [IsAdminRole]
+    active_value = None
+
+    def post(self, request, pk):
+        moderation_request = get_object_or_404(
+            ModerationRequest,
+            professional_id=pk,
+        )
+
+        if moderation_request.status != ModerationRequest.Status.APPROVED:
+            return Response(
+                {"detail": "Seuls les professionnels approuvés peuvent être activés ou désactivés."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        event_data = {
+            "id": str(moderation_request.professional_id),
+            "is_active": self.active_value,
+            "admin_id": request.user.id,
+        }
+
+        try:
+            publish_event("ProfessionalActivationChanged", event_data)
+        except Exception:
+            return Response(
+                {"detail": "Impossible d'envoyer la demande. Réessayez."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        return Response(
+            {
+                "detail": (
+                    "Professionnel réactivé."
+                    if self.active_value
+                    else "Professionnel désactivé."
+                ),
+                "professional_id": str(moderation_request.professional_id),
+                "is_active": self.active_value,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class DeactivateProfessionalView(ProfessionalActivationView):
+    active_value = False
+
+
+class ReactivateProfessionalView(ProfessionalActivationView):
+    active_value = True
+

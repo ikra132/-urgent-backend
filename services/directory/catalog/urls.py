@@ -1,5 +1,4 @@
 
-
 from django.urls import path
 
 from .views import (
@@ -7,10 +6,10 @@ from .views import (
     CategoryDetailView,
     ProfessionalDirectoryListView,
     ProfessionalDirectoryDetailView,
+    ProfessionalReviewListCreateView,
 )
 
 urlpatterns = [
-    # Categories
     path(
         "categories/",
         CategoryListCreateView.as_view(),
@@ -21,8 +20,6 @@ urlpatterns = [
         CategoryDetailView.as_view(),
         name="category-detail"
     ),
-
-    # Professionals directory
     path(
         "professionals/",
         ProfessionalDirectoryListView.as_view(),
@@ -33,5 +30,9 @@ urlpatterns = [
         ProfessionalDirectoryDetailView.as_view(),
         name="professional-directory-detail"
     ),
+    path(
+        "professionals/<uuid:id>/reviews/",
+        ProfessionalReviewListCreateView.as_view(),
+        name="professional-reviews"
+    ),
 ]
-

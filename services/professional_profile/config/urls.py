@@ -5,6 +5,7 @@ from django.urls import path
 from professionals.views import (
     ProfessionalCreateView,
     ProfessionalDetailView,
+    ProfessionalAdminListView,
 )
 
 urlpatterns = [
@@ -22,5 +23,12 @@ urlpatterns = [
         'api/professionals/me/',
         ProfessionalDetailView.as_view(),
         name='professional-detail'
+    ),
+
+    # Consulter toutes les fiches (ADMIN uniquement)
+    path(
+        'api/professionals/all/',
+        ProfessionalAdminListView.as_view(),
+        name='professional-admin-list'
     ),
 ]

@@ -7,27 +7,17 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 
-
-# Project paths
 BASE_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = BASE_DIR.parent.parent
 
-# Load environment variables from repository root
 load_dotenv(REPO_ROOT / ".env")
-
 
 # Security settings
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
-
 JWT_SIGNING_KEY = os.getenv("JWT_SIGNING_KEY")
 
 if not JWT_SIGNING_KEY:
     raise ValueError("JWT_SIGNING_KEY is missing from .env")
-
-SIMPLE_JWT = {
-    "ALGORITHM": "HS256",
-    "SIGNING_KEY": JWT_SIGNING_KEY,
-}
 
 if not SECRET_KEY:
     raise ValueError("DJANGO_SECRET_KEY is missing from the environment")
@@ -39,6 +29,11 @@ ALLOWED_HOSTS = os.getenv(
     "localhost,127.0.0.1"
 ).split(",")
 
+# JWT settings
+SIMPLE_JWT = {
+    "ALGORITHM": "HS256",
+    "SIGNING_KEY": JWT_SIGNING_KEY,
+}
 
 # Applications
 INSTALLED_APPS = [
@@ -52,8 +47,8 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt",
     "accounts",
     "authentication",
+    "corsheaders",
 ]
-
 
 # Middleware
 MIDDLEWARE = [
@@ -64,10 +59,9 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
 ]
 
-
-# URLs and applications
 ROOT_URLCONF = "config.urls"
 
 TEMPLATES = [
@@ -87,7 +81,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-
 # PostgreSQL database
 DATABASES = {
     "default": {
@@ -99,7 +92,6 @@ DATABASES = {
         "PORT": os.getenv("AUTH_DB_PORT", "5432"),
     }
 }
-
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
@@ -117,32 +109,39 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-
 # Internationalization
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 
-
 # Static files
 STATIC_URL = "static/"
 
-
-# Default primary key
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
 
 # Custom user model
 AUTH_USER_MODEL = "accounts.User"
 
-
 # Django REST Framework
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "authentication.cookie_authentication.CookieJWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
     ),
 }
+
+# CORS
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+CORS_ALLOW_CREDENTIALS = True
+
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]

@@ -5,6 +5,8 @@ from .views import (
     ModerationRequestDetailView,
     ApproveRequestView,
     RejectRequestView,
+    DeactivateProfessionalView,
+    ReactivateProfessionalView,
 )
 
 urlpatterns = [
@@ -27,5 +29,15 @@ urlpatterns = [
         "requests/<uuid:pk>/reject/",
         RejectRequestView.as_view(),
         name="moderation-request-reject",
+    ),
+    path(
+        "professionals/<uuid:pk>/deactivate/",
+        DeactivateProfessionalView.as_view(),
+        name="professional-deactivate",
+    ),
+    path(
+        "professionals/<uuid:pk>/reactivate/",
+        ReactivateProfessionalView.as_view(),
+        name="professional-reactivate",
     ),
 ]

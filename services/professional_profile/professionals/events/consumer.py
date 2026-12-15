@@ -1,4 +1,6 @@
 
+
+
 import json
 import logging
 import uuid
@@ -13,7 +15,11 @@ from professionals.events.publisher import publish_event
 
 logger = logging.getLogger(__name__)
 
-EVENT_TYPES = ["ProfessionalModerationDecided"]
+EVENT_TYPES = [
+    "ProfessionalModerationDecided",
+    "ProfessionalActivationChanged",
+]
+
 QUEUE_NAME = "profile_moderation_queue"
 
 
@@ -26,15 +32,6 @@ def process_event(event):
         raise ValueError(f"Unknown event type: {event_type}")
 
     professional_id = uuid.UUID(str(data["id"]))
-    new_status = data["status"]
-
-    if new_status not in (
-        Professional.Status.APPROVED,
-        Professional.Status.REJECTED,
-    ):
-        raise ValueError(f"Invalid moderation status: {new_status}")
-
-    is_active = data.get("is_active", new_status == Professional.Status.APPROVED)
 
     with transaction.atomic():
         if ProcessedEvent.objects.filter(event_id=event_id).exists():
@@ -45,20 +42,71 @@ def process_event(event):
             id=professional_id
         )
 
-        professional.status = new_status
-        professional.is_active = is_active
-        professional.save(update_fields=["status", "is_active", "updated_at"])
+        if event_type == "ProfessionalModerationDecided":
+            new_status = data["status"]
+
+            if new_status not in (
+                Professional.Status.APPROVED,
+                Professional.Status.REJECTED,
+            ):
+                raise ValueError(
+                    f"Invalid moderation status: {new_status}"
+                )
+
+            professional.status = new_status
+            professional.is_active = data.get(
+                "is_active",
+                new_status == Professional.Status.APPROVED,
+            )
+
+            professional.rejection_reason = (
+                data.get("reason", "")
+                if new_status == Professional.Status.REJECTED
+                else ""
+            )
+
+            update_fields = [
+                "status",
+                "is_active",
+                "rejection_reason",
+                "updated_at",
+            ]
+
+        else:
+            # Activation / deactivation manuelle
+            if professional.status != Professional.Status.APPROVED:
+                raise ValueError(
+                    "Only approved professionals can be activated or deactivated."
+                )
+
+            if "is_active" not in data or not isinstance(
+                data["is_active"], bool
+            ):
+                raise ValueError("is_active must be a boolean.")
+
+            professional.is_active = data["is_active"]
+
+            update_fields = ["is_active", "updated_at"]
+
+        professional.save(update_fields=update_fields)
+
+        ProcessedEvent.objects.create(
+            event_id=event_id,
+            event_type=event_type,
+        )
 
         logger.info(
-            "Professional %s updated to %s",
+            "Professional %s updated: status=%s, is_active=%s",
             professional_id,
-            new_status,
+            professional.status,
+            professional.is_active,
         )
 
     return {
         "id": str(professional.id),
         "status": professional.status,
         "is_active": professional.is_active,
+        "rejection_reason": professional.rejection_reason,
     }
 
 
@@ -69,15 +117,11 @@ def callback(channel, method, properties, body):
 
         if result is not None:
             publish_event("ProfessionalStatusChanged", result)
-            ProcessedEvent.objects.create(
-            event_id=uuid.UUID(str(event["event_id"])),
-            event_type=event["event_type"],
-        )
 
         channel.basic_ack(delivery_tag=method.delivery_tag)
 
     except Exception:
-        logger.exception("Error processing moderation decision")
+        logger.exception("Error processing Profile event")
         channel.basic_nack(
             delivery_tag=method.delivery_tag,
             requeue=True,
@@ -137,3 +181,4 @@ def start_consumer():
     finally:
         if connection.is_open:
             connection.close()
+

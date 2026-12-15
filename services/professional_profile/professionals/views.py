@@ -17,6 +17,14 @@ class IsProfessional(BasePermission):
         )
 
 
+class IsAdminRole(BasePermission):
+    def has_permission(self, request, view):
+        return (
+            request.user.is_authenticated
+            and request.user.token.get("role") == "ADMIN"
+        )
+
+
 class ProfessionalCreateView(generics.CreateAPIView):
     """
     Create a professional profile and publish ProfessionalCreated.
@@ -60,3 +68,13 @@ class ProfessionalDetailView(generics.RetrieveUpdateAPIView):
             "ProfessionalUpdated",
             ProfessionalSerializer(professional).data
         )
+
+
+class ProfessionalAdminListView(generics.ListAPIView):
+    """
+    List all professional profiles for administrators only.
+    """
+
+    queryset = Professional.objects.all().order_by("-created_at")
+    serializer_class = ProfessionalSerializer
+    permission_classes = [IsAuthenticated, IsAdminRole]

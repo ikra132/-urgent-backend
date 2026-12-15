@@ -12,6 +12,7 @@ class ProfessionalSerializer(serializers.ModelSerializer):
             'id',
             'user_id',
             'status',
+            'rejection_reason',
             'is_active',
             'created_at',
             'updated_at'

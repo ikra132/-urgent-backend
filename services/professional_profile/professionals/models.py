@@ -1,4 +1,5 @@
 
+
 import uuid
 from django.db import models
 
@@ -40,6 +41,11 @@ class Professional(models.Model):
         default=Status.PENDING
     )
 
+    rejection_reason = models.TextField(
+        blank=True,
+        default=""
+    )
+
     is_active = models.BooleanField(default=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -47,8 +53,8 @@ class Professional(models.Model):
 
     def __str__(self):
         return self.full_name
-    
-    
+
+
 class ProcessedEvent(models.Model):
     event_id = models.UUIDField(
         unique=True,
@@ -59,4 +65,5 @@ class ProcessedEvent(models.Model):
 
     def __str__(self):
         return f"{self.event_type} - {self.event_id}"
+
 
